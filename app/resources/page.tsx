@@ -15,6 +15,8 @@ const resources = [
   { tag: "Timeline", title: "How the 14-day period works", description: "Understand continuous opt-in, tester interruptions, and the 15-day operational window.", href: "/guides/14-day-closed-testing-timeline", read: "7 min read" },
   { tag: "Readiness", title: "Production access preparation checklist", description: "Prepare app quality, policy compliance, meaningful feedback, and honest production-access answers.", href: "/guides/google-play-production-access-checklist", read: "8 min read" },
   { tag: "Setup", title: "Android Testers campaign setup guide", description: "The exact Play Console configuration expected before your $10 campaign can be approved.", href: "/testing-guide", read: "4 min read" },
+  { tag: "Service", title: "Google Play closed testing service", description: "Professional service with 12 coordinated testers for your 15-day campaign.", href: "/google-play-closed-testing", read: "3 min read" },
+  { tag: "Testers", title: "Find 12 testers for Google Play", description: "How to get 12 testers to meet Google Play's closed testing requirement.", href: "/google-play-12-testers", read: "4 min read" },
 ];
 
 export default function ResourcesPage() {

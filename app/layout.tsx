@@ -3,16 +3,18 @@ import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
+import { GoogleAnalytics } from "@/components/google-analytics";
+import { PageViewTracker } from "@/components/page-view-tracker";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: "Android Testers | 12 Human Testers for 15 Days",
+    default: "Google Play Closed Testing Service | Android Testers",
     template: "%s | Android Testers",
   },
-  description: siteConfig.description,
+  description: "Get 12 Android testers for your Google Play closed testing campaign. Complete a 15-day testing campaign and collect real-world app feedback.",
   applicationName: siteConfig.name,
   keywords: [
     "Google Play closed testing",
@@ -20,19 +22,27 @@ export const metadata: Metadata = {
     "12 testers",
     "Google Play production access testing",
     "closed testing service",
+    "Google Play testing requirements",
+    "Android app testing service",
+    "Closed testing participants",
+    "Real Android device testing",
+    "Hire Android app testers",
   ],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: siteConfig.name,
-    title: "Android Testers | 12 Human Testers for 15 Days",
-    description: siteConfig.description,
+    title: "Google Play Closed Testing Service | Android Testers",
+    description: "Get 12 Android testers for your Google Play closed testing campaign. Complete a 15-day testing campaign and collect real-world app feedback.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Android Testers | 12 Human Testers for 15 Days",
-    description: siteConfig.description,
+    title: "Google Play Closed Testing Service | Android Testers",
+    description: "Get 12 Android testers for your Google Play closed testing campaign. Complete a 15-day testing campaign and collect real-world app feedback.",
+  },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   },
 };
 
@@ -49,6 +59,14 @@ const organizationSchema = {
     url: siteConfig.whatsappUrl,
     availableLanguage: ["English"],
   },
+};
+
+const webSiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Android Testers",
+  url: siteConfig.url,
+  description: siteConfig.description,
 };
 
 const serviceSchema = {
@@ -72,13 +90,18 @@ function jsonLd(value: object) {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
+      <head>
+        <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+      </head>
       <body>
+        <PageViewTracker />
         <a className="skip-link" href="#main-content">Skip to content</a>
         <SiteHeader />
         <main id="main-content">{children}</main>
         <SiteFooter />
         <WhatsAppSupport />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(webSiteSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(serviceSchema) }} />
       </body>
     </html>

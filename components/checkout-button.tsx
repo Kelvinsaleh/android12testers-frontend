@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
+import { trackCheckoutInitiation } from "@/components/google-analytics";
 
 export function CheckoutButton({ campaignId }: { campaignId: string }) {
   const [busy, setBusy] = useState(false);
@@ -21,6 +22,7 @@ export function CheckoutButton({ campaignId }: { campaignId: string }) {
       if (typeof data.authorizationUrl !== "string" || !data.authorizationUrl.startsWith("https://checkout.paystack.com/")) {
         throw new Error("Paystack did not return a valid checkout address.");
       }
+      trackCheckoutInitiation(campaignId);
       window.location.assign(data.authorizationUrl);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Checkout failed.");

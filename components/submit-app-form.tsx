@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { trackCampaignCreation } from "@/components/google-analytics";
 
 type UploadedEvidence = { key: string; fileName: string; contentType: string; bytes: number };
 
@@ -82,6 +83,7 @@ export function SubmitAppForm() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Submission failed.");
+      trackCampaignCreation();
       setMessage("Your app has been submitted for setup review. Payment becomes available after approval.");
       formRef.current?.reset();
       router.push("/dashboard?submitted=1");

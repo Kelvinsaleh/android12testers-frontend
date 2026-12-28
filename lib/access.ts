@@ -1,23 +1,30 @@
 /**
- * The only administrator is fixed to the owner-selected Google account.
- * Call this only with identity data returned by Neon Auth on the server.
- * No browser-supplied email or role is accepted as proof.
+ * The only authorized Android Testers administrator.
+ * Identity must come from a verified Neon Auth server session.
  */
-export const SOLE_ADMIN_EMAIL = "sksalee071@gmail.com";
+export const SOLE_ADMIN_EMAIL = "knsalee@gmail.com";
 
 export function isSoleAdministrator(
   verifiedEmail: string | null | undefined,
   emailVerified: boolean,
 ): boolean {
-  return emailVerified === true &&
+  return (
+    emailVerified === true &&
     typeof verifiedEmail === "string" &&
-    verifiedEmail.trim().toLowerCase() === SOLE_ADMIN_EMAIL;
+    verifiedEmail.trim().toLowerCase() === SOLE_ADMIN_EMAIL
+  );
 }
 
-export function canViewRetestQueue(email: string | null | undefined, verified: boolean): boolean {
+export function canViewRetestQueue(
+  email: string | null | undefined,
+  verified: boolean,
+): boolean {
   return isSoleAdministrator(email, verified);
 }
 
-export function canApproveRetest(email: string | null | undefined, verified: boolean): boolean {
+export function canApproveRetest(
+  email: string | null | undefined,
+  verified: boolean,
+): boolean {
   return isSoleAdministrator(email, verified);
 }

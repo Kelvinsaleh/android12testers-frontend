@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import { trackRegistration } from "@/components/google-analytics";
 
 export function GoogleSignInButton() {
   const [busy, setBusy] = useState(false);
@@ -16,6 +17,7 @@ export function GoogleSignInButton() {
         provider: "google",
         callbackURL: `${window.location.origin}/dashboard`,
       });
+      trackRegistration();
     } catch (err) {
       console.error("Android Testers Google authentication:", err);
 

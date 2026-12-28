@@ -10,11 +10,11 @@ export default function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <span className="eyebrow">Human-led Android app testing</span>
-            <h1>12 real testers.<br /><em>15 focused days.</em><br />One clear price.</h1>
-            <p className="hero-copy">A coordinated Google Play closed-testing campaign for Android developers preparing their apps for production review. No subscriptions. No mystery pricing.</p>
+            <span className="eyebrow">Google Play closed testing service</span>
+            <h1>Get 12 Android Testers for Your Google Play Closed Testing Campaign.</h1>
+            <p className="hero-copy">A coordinated Google Play closed-testing campaign for Android developers preparing their apps for production review. Complete a 15-day testing campaign and collect real-world app feedback from real Android device testers.</p>
             <div className="hero-actions">
-              <Link className="button button-dark" href="/sign-in">Start your campaign <ArrowUpRight /></Link>
+              <Link className="button button-dark" href="/sign-in">Get Your 12 Android Testers <ArrowUpRight /></Link>
               <Link className="button button-outline" href="/how-it-works">See how it works</Link>
             </div>
             <div className="hero-note"><span /> $10 per campaign · 12 testers · 15 consecutive days</div>

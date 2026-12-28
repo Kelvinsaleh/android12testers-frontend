@@ -39,4 +39,39 @@ export const faqs = [
     answer:
       "Campaign dates are subject to tester-pool availability. We use one shared pool of 12 testers, so overlapping campaigns may not be possible. A start date is confirmed only after the campaign has passed the setup check.",
   },
+  {
+    question: "Where can I find 12 testers for Google Play?",
+    answer:
+      "You can find testers through your existing network, Android development communities, social media, or professional testing services. Android Testers provides a coordinated group of 12 human testers who will participate throughout the required period.",
+  },
+  {
+    question: "How many testers does Google Play require?",
+    answer:
+      "For qualifying personal developer accounts created after 13 November 2023, Google Play requires at least 12 testers to remain opted in to a closed test continuously for at least 14 days. This requirement may not apply to all developer accounts—check your specific Play Console.",
+  },
+  {
+    question: "How long must Google Play closed testing last?",
+    answer:
+      "For eligible accounts, Google Play requires at least 14 consecutive days of continuous opt-in from at least 12 testers. We run a 15-day campaign to provide a buffer day and ensure the requirement is met.",
+  },
+  {
+    question: "Can I hire people to test my Android application?",
+    answer:
+      "Yes, you can hire Android testers through our service. We provide 12 human tester accounts who will genuinely participate in your closed testing campaign, not just install the app and disappear.",
+  },
+  {
+    question: "What happens during a closed-testing campaign?",
+    answer:
+      "During a closed-testing campaign, 12 human testers opt in to your app's closed test, use the app throughout the 15-day period, provide genuine feedback, and we coordinate participation and provide a completion summary.",
+  },
+  {
+    question: "What information do I need to start a campaign?",
+    answer:
+      "You need a Google Play developer account, your app's closed-testing track created, a published test release, the 12 tester email addresses added to your tester list, and Kenya included in available countries for our tester pool.",
+  },
+  {
+    question: "How much does Android app testing cost?",
+    answer:
+      "Our standard closed-testing campaign costs $10 USD for 12 testers over a 15-day period. This is a one-time payment with no subscription or recurring charges.",
+  },
 ];

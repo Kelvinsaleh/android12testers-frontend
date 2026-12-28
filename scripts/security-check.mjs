@@ -18,7 +18,7 @@ const migration6=read("database/migrations/0006_durable_paystack_webhook_queue.s
 const render=read("render.yaml");
 const env=read("backend/.env.example");
 
-check("Sole admin address is hard-coded",access.includes('"sksalee071@gmail.com"'));
+check("Sole admin address is hard-coded",access.includes('"knsalee@gmail.com"'));
 check("Admin identity requires verified email",/emailVerified\s*===\s*true/.test(access));
 check("Neon Auth server session is read server-side",session.includes("getAuth().getSession()") && session.includes("session?.user"));
 check("Vercel signs short-lived HMAC JWT assertions",proxy.includes('createHmac("sha256"') && proxy.includes("exp: now + 120") && proxy.includes('iss: "android-testers-vercel"'));
