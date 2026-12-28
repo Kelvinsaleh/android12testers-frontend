@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons";
-import { getCurrentUser } from "@/lib/session";
-import { SignOutButton } from "@/components/sign-out-button";
+import { HeaderAuth, HeaderAuthFallback } from "@/components/header-auth";
+import { Suspense } from "react";
 
 const links = [
   { href: "/how-it-works", label: "How it works" },
@@ -10,14 +10,7 @@ const links = [
   { href: "/faq", label: "FAQ" },
 ];
 
-export async function SiteHeader() {
-  const user = await getCurrentUser();
-
-  const displayName =
-    user?.name?.trim() || user?.email || "Account";
-
-  const initial = displayName.charAt(0).toUpperCase();
-
+export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container nav-wrap">
@@ -40,76 +33,9 @@ export async function SiteHeader() {
         </nav>
 
         <div className="nav-actions">
-
-          {user ? (
-            <>
-              <Link className="nav-login" href="/dashboard">
-                Dashboard
-              </Link>
-
-              <Link
-                className="button button-small button-dark"
-                href="/submit"
-              >
-                Submit an app <ArrowUpRight />
-              </Link>
-
-              <details className="account-menu">
-                <summary aria-label="Account menu">
-                  <span className="account-avatar">
-                    {initial}
-                  </span>
-
-                  <span className="account-summary-name">
-                    {user.name?.split(" ")[0] || "Account"}
-                  </span>
-
-                  <span className="account-chevron">▾</span>
-                </summary>
-
-                <div className="account-dropdown">
-
-                  <div className="account-menu-identity">
-                    <strong>{displayName}</strong>
-                    <span>{user.email}</span>
-                  </div>
-
-                  <Link href="/dashboard">
-                    My dashboard
-                  </Link>
-
-                  <Link href="/submit">
-                    Submit an app
-                  </Link>
-
-                  {user.isAdmin && (
-                    <Link href="/admin" className="admin-menu-link">
-                      Administration
-                    </Link>
-                  )}
-
-                  <div className="account-menu-logout">
-                    <SignOutButton />
-                  </div>
-
-                </div>
-              </details>
-            </>
-          ) : (
-            <>
-              <Link className="nav-login" href="/sign-in">
-                Sign in
-              </Link>
-
-              <Link
-                className="button button-small button-dark"
-                href="/sign-in"
-              >
-                Start a campaign <ArrowUpRight />
-              </Link>
-            </>
-          )}
-
+          <Suspense fallback={<HeaderAuthFallback />}>
+            <HeaderAuth />
+          </Suspense>
         </div>
 
         <details className="mobile-menu">
@@ -124,29 +50,47 @@ export async function SiteHeader() {
               </Link>
             ))}
 
-            {user ? (
-              <>
-                <Link href="/dashboard">Dashboard</Link>
-                <Link href="/submit">Submit an app</Link>
-
-                {user.isAdmin && (
-                  <Link href="/admin">Administration</Link>
-                )}
-
-                <div className="mobile-account-footer">
-                  <small>Signed in as {user.email}</small>
-                  <SignOutButton />
-                </div>
-              </>
-            ) : (
+            <Suspense fallback={
               <Link href="/sign-in">
                 Sign in / Start a campaign
               </Link>
-            )}
+            }>
+              <MobileHeaderAuth />
+            </Suspense>
           </nav>
         </details>
 
       </div>
     </header>
+  );
+}
+
+async function MobileHeaderAuth() {
+  const { getCurrentUser } = await import("@/lib/session");
+  const { SignOutButton } = await import("@/components/sign-out-button");
+  const user = await getCurrentUser();
+
+  if (user) {
+    return (
+      <>
+        <Link href="/dashboard">Dashboard</Link>
+        <Link href="/submit">Submit an app</Link>
+
+        {user.isAdmin && (
+          <Link href="/admin">Administration</Link>
+        )}
+
+        <div className="mobile-account-footer">
+          <small>Signed in as {user.email}</small>
+          <SignOutButton />
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <Link href="/sign-in">
+      Sign in / Start a campaign
+    </Link>
   );
 }

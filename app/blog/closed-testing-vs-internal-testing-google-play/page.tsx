@@ -4,8 +4,6 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Closed Testing vs Internal Testing on Google Play | Android Testers",
   description: "Understanding the differences between Google Play's closed testing and internal testing tracks, and when to use each for your app.",

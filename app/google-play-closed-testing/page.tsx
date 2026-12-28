@@ -5,8 +5,6 @@ import { CtaBanner } from "@/components/cta-banner";
 import { SectionHeading } from "@/components/section-heading";
 import { siteConfig } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Google Play Closed Testing Service | Android Testers",
   description: "Professional Google Play closed testing service with 12 Android testers. Complete your 15-day testing campaign and collect real-world app feedback.",

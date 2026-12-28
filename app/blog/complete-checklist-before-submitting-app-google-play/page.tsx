@@ -4,8 +4,6 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "A Complete Checklist Before Submitting Your App to Google Play | Android Testers",
   description: "A comprehensive pre-submission checklist for Google Play, covering app quality, store listing, policy compliance, testing, and technical requirements.",
