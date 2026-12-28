@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "How to Collect Useful Feedback During Android App Testing | Android Testers",
   description: "Strategies and methods for collecting meaningful, actionable feedback from your Android app testers to improve your app quality.",

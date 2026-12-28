@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "How to Find Android App Testers for Your Application | Android Testers",
   description: "A comprehensive guide to finding reliable Android app testers, including where to look, what to look for, and how to manage the testing process.",

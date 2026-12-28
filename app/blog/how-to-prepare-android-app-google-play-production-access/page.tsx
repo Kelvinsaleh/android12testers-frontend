@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "How to Prepare Your Android App for Google Play Production Access | Android Testers",
   description: "A comprehensive checklist and guide for preparing your Android app for Google Play production access, including testing, policy compliance, and quality requirements.",

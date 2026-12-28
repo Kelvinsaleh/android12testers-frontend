@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Google Play Closed Testing: 12 Testers and 14 Days Explained | Android Testers",
   description: "A detailed explanation of Google Play's 12-tester and 14-day closed testing requirement for qualifying new personal developer accounts.",

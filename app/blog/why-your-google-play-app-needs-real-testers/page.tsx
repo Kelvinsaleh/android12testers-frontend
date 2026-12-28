@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Why Your Google Play App Needs Real Testers | Android Testers",
   description: "Understanding the importance of real human testers for Google Play apps, including quality assurance, user experience, and production access benefits.",

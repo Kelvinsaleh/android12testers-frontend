@@ -5,6 +5,8 @@ import { CtaBanner } from "@/components/cta-banner";
 import { SectionHeading } from "@/components/section-heading";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Android App Testing Service | Android Testers",
   description: "Professional Android app testing service with real device testers. Hire Android application testers for beta testing and collect genuine feedback on your app.",

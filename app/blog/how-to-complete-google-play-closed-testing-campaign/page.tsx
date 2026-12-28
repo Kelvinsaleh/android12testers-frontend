@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "How to Complete Your Google Play Closed Testing Campaign | Android Testers",
   description: "A step-by-step guide to completing a successful Google Play closed testing campaign, from setup to completion documentation.",

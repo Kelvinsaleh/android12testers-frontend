@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Android Testing Blog | Android Testers",
   description: "Expert guides and articles on Google Play closed testing, Android app testing, and production access preparation.",

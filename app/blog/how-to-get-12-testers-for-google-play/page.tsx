@@ -4,6 +4,8 @@ import { ArrowUpRight } from "@/components/icons";
 import { CtaBanner } from "@/components/cta-banner";
 import { siteConfig } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "How to Get 12 Testers for Google Play | Android Testers",
   description: "Strategies for finding 12 testers for your Google Play closed testing campaign, including professional services and community approaches.",
