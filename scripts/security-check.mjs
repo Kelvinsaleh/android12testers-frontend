@@ -49,8 +49,8 @@ check("Refund reference is sent to Paystack to correlate refund webhooks",rust.i
 check("Refunds use provider API and reconciliation status",rust.includes('"/refund"') && rust.includes("needs_attention") && rust.includes("refund.processed"));
 check("Retest remedy cannot be changed by administrator",rust.includes("The customer requested a refund, not a complimentary retest") && rust.includes("The customer requested a retest, not a refund"));
 check("Neon connection string is only a backend environment variable",env.includes("DATABASE_URL=") && !read(".env.example").includes("DATABASE_URL="));
-check("Render has private environment variables for database and payment secrets",render.includes("key: DATABASE_URL") && render.includes("key: PAYSTACK_SECRET_KEY") && render.includes("sync: false"));
-check("Render Dockerfile/context match backend rootDir and CI-gated deployment",render.includes("rootDir: backend") && render.includes("dockerfilePath: Dockerfile") && render.includes("dockerContext: .") && render.includes("autoDeployTrigger: checksPass"));
+check("Render frontend blueprint keeps secrets private and CI-gated",render.includes("name: android-testers-site") && render.includes("key: NEON_AUTH_COOKIE_SECRET") && render.includes("key: BACKEND_PROXY_SECRET") && render.includes("sync: false") && render.includes("autoDeployTrigger: checksPass"));
+check("Render blueprint does not define a duplicate backend service",!render.includes("android-testers-api") && !render.includes("rootDir: backend") && read("README.md").includes("android12testers-backend"));
 check("Render API requires evidence storage configuration before healthy startup",rust.includes('env_required("R2_ACCOUNT_ID")') && rust.includes("head_bucket()"));
 check("Failed webhook events can only be queried/retried by sole administrator",rust.includes("async fn admin_list_failed_webhooks") && rust.includes("async fn admin_retry_webhook") && rust.includes("require_admin(&user)?"));
 check("No live password or API key is committed",!/npg_[A-Za-z0-9]{10,}|sk_(live|test)_[A-Za-z0-9]{10,}/.test(env+read(".env.example")));

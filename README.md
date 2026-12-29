@@ -22,7 +22,7 @@ Render — Next.js frontend (android-testers-site, getandroidtesters.com)
   |  Neon Auth manages Google sign-in/session
   |  Short-lived HMAC assertion signed server-side
   v
-Render — Rust + Axum API (android-testers-api)
+Render — Rust + Axum API (android12testers-backend)
   |---- Neon PostgreSQL (pooled connection; private backend only)
   |---- Paystack API + signed webhook
   |---- Cloudflare R2 (private evidence screenshots)
@@ -31,7 +31,7 @@ Render — Rust + Axum API (android-testers-api)
 
 **The business API is Rust/Axum on Render.** Next.js API routes are reduced to a same-origin server proxy. They validate the Neon Auth session server-side and mint a 120-second HMAC-signed assertion. The browser never receives the shared proxy secret and Render does not trust browser-supplied identity headers or roles. Google sign-in remains managed by Neon Auth through the Next.js frontend.
 
-Both services run on Render in the `ohio` region and are defined together in `render.yaml`. The frontend service (`android-testers-site`) uses the Node.js runtime with `npm install && npm run build` / `npm start`; the API service (`android-testers-api`) uses the existing Docker image.
+Both services run on Render in the `ohio` region. The frontend service (`android-testers-site`) is defined in this repository's `render.yaml` (Node.js runtime, `npm ci && npm run build` / `npm start`). The API service (`android12testers-backend`) is deployed separately from the `android12testers-backend` repository using its Docker image; it is intentionally not part of this Blueprint so a second backend is never created.
 
 The Neon Auth JWKS URL supplied during setup is not required by the Render API service: it does not accept Neon bearer tokens directly. It accepts only the short-lived assertion (issuer `android-testers-frontend`, audience `android-testers-api`) signed by the Next.js server after the Neon Auth server session has been read. The frontend uses `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`; the browser-side auth client talks to the same-origin `/api/auth/*` routes, so no `NEXT_PUBLIC_*` auth URL is required.
 
@@ -83,7 +83,7 @@ components/                   Frontend components
 lib/auth/                     Neon Auth client/server setup (@neon/auth)
 lib/backend-proxy.ts           Short-lived signed assertion + backend URL helper
 lib/session.ts                 Server-side Neon Auth session / admin identity
-render.yaml                   Render Blueprint for both services
+render.yaml                   Render Blueprint for the frontend service
 vercel.json                    Legacy Vercel config kept only as a rollback reference
 ```
 
@@ -151,8 +151,9 @@ The supplied Neon Auth JWKS URL is retained as a reference but is not used by th
 
 ## Render backend deployment
 
-1. Push this repository to a private GitHub repository.
-2. In Render, create a new Blueprint deployment from the repository using `render.yaml`. The service is configured in the `ohio` region, near the Neon database's US East region, and auto-deploys only after linked CI checks pass. The Blueprint sets `rootDir: backend`; the Dockerfile path is `Dockerfile` and Docker build context is `.` relative to the service root directory. If configuring a Web Service manually, use Docker runtime, repository root directory `backend`, Dockerfile path `Dockerfile`, Docker context `.`, and health check path `/healthz`.
+The Rust API lives in the separate `android12testers-backend` repository and is deployed as the `android12testers-backend` Render web service (Docker runtime, `ohio` region). It is not defined in this repository's `render.yaml`; manage it from the backend repository.
+
+1. Push the backend repository to GitHub and create/confirm the `android12testers-backend` Render Web Service (Docker runtime, health check `/healthz`).
 3. Set these environment variables in Render Dashboard (never in source code):
 
    | Variable | Value |
@@ -188,7 +189,7 @@ The Next.js frontend is the `android-testers-site` web service in `render.yaml` 
    | `NEXT_PUBLIC_SITE_URL` | `https://getandroidtesters.com` |
    | `NEON_AUTH_BASE_URL` | The Neon Auth base URL shown above (server-side; required at build time) |
    | `NEON_AUTH_COOKIE_SECRET` | Stable random secret, at least 32 characters; set once, never rotate per deploy |
-   | `BACKEND_API_URL` | The Render API origin, e.g. `https://android-testers-api.onrender.com` |
+   | `BACKEND_API_URL` | The Render API origin, e.g. `https://android12testers-backend.onrender.com` |
    | `BACKEND_PROXY_SECRET` | The exact same shared secret configured on the API service |
    | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics measurement ID (optional) |
 
