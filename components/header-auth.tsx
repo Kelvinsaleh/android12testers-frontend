@@ -59,10 +59,6 @@ function DesktopAuth({ user }: { user: PortalUser | null }) {
             <span>{user.email}</span>
           </div>
 
-          <Link href="/dashboard">
-            My dashboard
-          </Link>
-
           <Link href="/submit">
             Submit an app
           </Link>
