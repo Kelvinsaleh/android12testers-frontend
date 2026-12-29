@@ -88,7 +88,7 @@ export function SubmitAppForm() {
         {testerEmails.length === 12 && <button type="button" className="button button-outline button-small" onClick={copyTesterEmails}>{copied ? "Copied" : "Copy all 12"}</button>}
       </div>
       {testerEmails.length === 12 ? <ol className="tester-email-list">{testerEmails.map((email) => <li key={email}><code>{email}</code></li>)}</ol> : <p className="field-hint" role="status">{testerListMessage}</p>}
-      <p className="field-hint">These addresses are shown only to signed-in, verified customers because you need them to configure your closed test. Do not add other testers to this campaign.</p>
+      <p className="field-hint">These addresses are shown only to signed-in, verified customers because you need them to configure your closed test.</p>
     </div>
     <div className="form-checks">
       <label><input name="emailListConfigured" type="checkbox" required /> I have added the 12 tester email addresses to the closed-test email list and saved it.</label>
