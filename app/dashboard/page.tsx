@@ -56,15 +56,53 @@ const date = (value: string | Date | null | undefined) => {
 };
 
 export default async function DashboardPage() {
-  const user = await getCurrentUser();
+  let user: Awaited<ReturnType<typeof getCurrentUser>>;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    console.error("Dashboard session lookup failed", error);
+    return (
+      <section className="content-section">
+        <div className="container portal-container">
+          <div className="portal-card">
+            <p className="form-error">Your session could not be verified.</p>
+            <p>Refresh this page in a moment. Your campaign data has not been changed.</p>
+            <p className="field-hint">Debug: {error instanceof Error ? error.message : String(error)}</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (!user) {
     redirect("/sign-in");
   }
 
-  const response = await fetchBackendAsUser(user, "/api/apps", {
-    method: "GET",
-  });
+  let response: Response;
+  try {
+    response = await fetchBackendAsUser(user, "/api/apps", {
+      method: "GET",
+    });
+  } catch (error) {
+    console.error("Dashboard backend fetch failed", error);
+    return (
+      <section className="content-section">
+        <div className="container portal-container">
+          <div className="portal-section-heading">
+            <div>
+              <span className="eyebrow">Customer dashboard</span>
+              <h1 className="portal-title">Welcome{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>
+            </div>
+          </div>
+          <div className="portal-card">
+            <p className="form-error">Campaign information is temporarily unavailable.</p>
+            <p>Refresh this page in a moment. Your campaign data has not been changed.</p>
+            <p className="field-hint">Debug: {error instanceof Error ? error.message : String(error)}</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const data = await response.json().catch(() => ({}));
 
