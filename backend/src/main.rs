@@ -362,6 +362,7 @@ struct SubmitApp {
     opt_in_url: String,
     kenya_available: bool,
     email_list_configured: bool,
+    #[serde(default)]
     evidence_keys: Vec<String>,
 }
 
@@ -396,9 +397,6 @@ async fn create_app(
     if !valid_package_name(input.package_name.trim()) { return Err(ApiError::bad("Enter a valid Android package name.")); }
     if !valid_opt_in_url(&input.opt_in_url) { return Err(ApiError::bad("Use the HTTPS Google Play closed-test opt-in link.")); }
     if !input.kenya_available || !input.email_list_configured { return Err(ApiError::bad("Confirm that Kenya is available and the supplied tester email list is configured.")); }
-    if !(2..=4).contains(&input.evidence_keys.len()) || input.evidence_keys.iter().any(|k| k.len() < 10 || k.len() > 300) {
-        return Err(ApiError::bad("Upload 2–4 valid setup screenshots before submitting."));
-    }
     rate_limit(&state.pool, &format!("app-submit:{}", user.id), 5, 3600).await?;
 
     let mut tx = state.pool.begin().await?;
@@ -428,7 +426,7 @@ async fn create_app(
         .bind(campaign_id).bind(&user.id).bind(json!({"evidenceCount": evidence_count})).execute(&mut *tx).await?;
     tx.commit().await?;
 
-    send_email(&state, &user.email, &format!("Submission received: {}", input.app_name), "Your app has been submitted.", "We received your app. The Play Console setup evidence is waiting for administrator review. Payment is not due until the setup is approved.", "/dashboard").await;
+    send_email(&state, &user.email, &format!("Submission received: {}", input.app_name), "Your app has been submitted.", "We received your app. The setup details are waiting for administrator review. Payment is not due until the setup is approved.", "/dashboard").await;
     Ok((StatusCode::CREATED, Json(json!({"ok":true,"appId":app_id,"campaignId":campaign_id}))))
 }
 

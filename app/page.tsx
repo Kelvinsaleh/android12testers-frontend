@@ -64,7 +64,7 @@ export default function HomePage() {
           <div className="steps-grid">
             <article className="step"><span className="step-num">01</span><h3>Sign in with Google</h3><p>Create your customer account using Google sign-in. Your Play Console credentials stay with you.</p></article>
             <article className="step"><span className="step-num">02</span><h3>Set up your test</h3><p>Add our 12 tester addresses, make the app available to Kenya, publish the closed-test release, and share its opt-in link.</p></article>
-            <article className="step"><span className="step-num">03</span><h3>Verify and pay</h3><p>Submit your app details and setup evidence. After the setup check, pay the one-time $10 campaign fee.</p></article>
+            <article className="step"><span className="step-num">03</span><h3>Verify and pay</h3><p>Submit your app details and setup attestations. After the setup check, pay the one-time $10 campaign fee.</p></article>
             <article className="step"><span className="step-num">04</span><h3>Run the 15-day campaign</h3><p>We coordinate opt-in, participation, continuity, and a completion summary for your records.</p></article>
           </div>
         </div>

@@ -3,8 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { trackCampaignCreation } from "@/components/google-analytics";
 
-type UploadedEvidence = { key: string; fileName: string; contentType: string; bytes: number };
-
 export function SubmitAppForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -48,27 +46,12 @@ export function SubmitAppForm() {
     setMessage(null);
     setError(null);
     const form = new FormData(event.currentTarget);
-    const files = form.getAll("evidence").filter((item): item is File => item instanceof File && item.size > 0);
     if (testerEmails.length !== 12) {
       setBusy(false);
       setError("The 12 tester addresses are not configured yet. Please return after the service team has added them.");
       return;
     }
-    if (files.length < 2 || files.length > 4) {
-      setBusy(false);
-      setError("Upload 2 to 4 screenshots: one showing the saved tester email list and one showing Kenya availability.");
-      return;
-    }
     try {
-      const uploaded: UploadedEvidence[] = [];
-      for (const file of files) {
-        const upload = new FormData();
-        upload.set("file", file);
-        const response = await fetch("/api/uploads", { method: "POST", body: upload });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || `Could not upload ${file.name}.`);
-        uploaded.push(data as UploadedEvidence);
-      }
       const response = await fetch("/api/apps", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -78,7 +61,6 @@ export function SubmitAppForm() {
           optInUrl: String(form.get("optInUrl") || ""),
           kenyaAvailable: form.get("kenyaAvailable") === "on",
           emailListConfigured: form.get("emailListConfigured") === "on",
-          evidenceKeys: uploaded.map((item) => item.key),
         }),
       });
       const result = await response.json();
@@ -112,13 +94,9 @@ export function SubmitAppForm() {
       <label><input name="emailListConfigured" type="checkbox" required /> I have added the 12 tester email addresses to the closed-test email list and saved it.</label>
       <label><input name="kenyaAvailable" type="checkbox" required /> Kenya is included in the country availability for this closed test.</label>
     </div>
-    <label>Setup screenshots <span className="field-hint">Upload 2–4 PNG, JPEG, or WebP images. Maximum 4 MB each.</span>
-      <input name="evidence" type="file" accept="image/png,image/jpeg,image/webp" multiple required />
-    </label>
-    <div className="prose-callout"><strong>Privacy:</strong> screenshots are private and visible only to the administrator reviewing your submission. Blur unrelated personal or account information. Never upload passwords, recovery codes, payment details, or two-factor codes.</div>
     {message && <p className="form-success" role="status">{message}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <button className="button button-dark" type="submit" disabled={busy || testerEmails.length !== 12}>{busy ? "Uploading and submitting…" : "Submit for setup review"}</button>
+    <button className="button button-dark" type="submit" disabled={busy || testerEmails.length !== 12}>{busy ? "Submitting…" : "Submit for setup review"}</button>
     <p className="field-hint">You will not be charged at this stage. We review the setup first, then unlock the fixed $10 USD checkout.</p>
   </form>;
 }

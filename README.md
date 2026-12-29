@@ -42,8 +42,8 @@ The Neon Auth JWKS URL supplied during setup is not required by the Render API s
 1. Sign in with Google.
 2. View the 12 current tester Google accounts after the owner has configured them.
 3. Add the addresses to the Play Console closed-test email list, enable Kenya, publish the test and copy the opt-in URL.
-4. Submit the app name, package name, opt-in URL, attestations and 2–4 evidence screenshots.
-5. Wait for the owner to review the setup evidence.
+4. Submit the app name, package name, opt-in URL and attestations.
+5. Wait for the owner to review the setup.
 6. After approval, start a unique Paystack checkout for exactly USD $10.
 7. Paystack is verified server-side using the amount, currency, reference, customer email and campaign metadata. Only a verified transaction enters the paid queue.
 8. Follow campaign status in the customer dashboard.

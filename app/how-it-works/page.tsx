@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const steps = [
   ["01", "Create your account", "Sign in with your Google account. Your Android Testers account is separate from your Google Play Console account; we never need your Play Console password."],
   ["02", "Prepare the closed test", "We provide the 12 tester email addresses and setup instructions. Add them to your app's closed-test email list, include Kenya among the available countries for the test release, publish the release, and copy the opt-in link."],
-  ["03", "Submit your app for a setup check", "Provide the app name, package name, closed-test opt-in link, and evidence that the tester list and country availability are configured. We check the setup before taking payment."],
+  ["03", "Submit your app for a setup check", "Provide the app name, package name and closed-test opt-in link, and confirm the tester list and country availability are configured. We check the setup before taking payment."],
   ["04", "Pay the fixed campaign fee", "Once your setup is accepted, complete the one-time $10 payment through Paystack. Payment does not start the 15-day clock."],
   ["05", "All 12 testers opt in", "We coordinate the tester group and confirm that all 12 accounts have joined the closed test. The campaign start date is recorded after all required opt-ins are confirmed."],
   ["06", "Run the 15-day test", "The testers participate throughout the 15-day window and provide genuine testing feedback. We monitor continuity and address interruptions under the campaign policy."],
