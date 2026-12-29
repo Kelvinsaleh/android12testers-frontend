@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons";
-import { HeaderAuth, HeaderAuthFallback } from "@/components/header-auth";
+import { HeaderAuth, HeaderAuthFallback, MobileHeaderAuth } from "@/components/header-auth";
 import { Suspense } from "react";
 
 const links = [
@@ -62,35 +62,5 @@ export function SiteHeader() {
 
       </div>
     </header>
-  );
-}
-
-async function MobileHeaderAuth() {
-  const { getCurrentUser } = await import("@/lib/session");
-  const { SignOutButton } = await import("@/components/sign-out-button");
-  const user = await getCurrentUser();
-
-  if (user) {
-    return (
-      <>
-        <Link href="/dashboard">Dashboard</Link>
-        <Link href="/submit">Submit an app</Link>
-
-        {user.isAdmin && (
-          <Link href="/admin">Administration</Link>
-        )}
-
-        <div className="mobile-account-footer">
-          <small>Signed in as {user.email}</small>
-          <SignOutButton />
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <Link href="/sign-in">
-      Sign in / Start a campaign
-    </Link>
   );
 }

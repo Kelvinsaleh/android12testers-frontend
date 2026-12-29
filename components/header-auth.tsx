@@ -101,3 +101,31 @@ export function HeaderAuthFallback() {
     </>
   );
 }
+
+export async function MobileHeaderAuth() {
+  const user = await getCurrentUser();
+
+  if (user) {
+    return (
+      <>
+        <Link href="/dashboard">Dashboard</Link>
+        <Link href="/submit">Submit an app</Link>
+
+        {user.isAdmin && (
+          <Link href="/admin">Administration</Link>
+        )}
+
+        <div className="mobile-account-footer">
+          <small>Signed in as {user.email}</small>
+          <SignOutButton />
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <Link href="/sign-in">
+      Sign in / Start a campaign
+    </Link>
+  );
+}
