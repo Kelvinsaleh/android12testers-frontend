@@ -52,7 +52,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Google / Neon Auth:</strong> to authenticate the account and maintain sign-in sessions.</li>
         <li><strong>Neon:</strong> to host the PostgreSQL database and associated authentication infrastructure.</li>
-        <li><strong>Vercel and Render:</strong> to host the website and backend API, process requests and maintain service logs.</li>
+        <li><strong>Render:</strong> to host the website and backend API, process requests and maintain service logs.</li>
         <li><strong>Paystack:</strong> to initiate and verify payments and manage refunds. Paystack processes payment information under its own terms and privacy notices.</li>
         <li><strong>Cloudflare R2:</strong> to store uploaded evidence privately and provide authorised access to it.</li>
         <li><strong>Resend:</strong> only if transactional email notifications are enabled in production.</li>

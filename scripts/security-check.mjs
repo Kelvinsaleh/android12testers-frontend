@@ -21,13 +21,13 @@ const env=read("backend/.env.example");
 check("Sole admin address is hard-coded",access.includes('"knsalee@gmail.com"'));
 check("Admin identity requires verified email",/emailVerified\s*===\s*true/.test(access));
 check("Neon Auth server session is read server-side",session.includes("getAuth().getSession()") && session.includes("session?.user"));
-check("Vercel signs short-lived HMAC JWT assertions",proxy.includes('createHmac("sha256"') && proxy.includes("exp: now + 120") && proxy.includes('iss: "android-testers-vercel"'));
+check("Frontend signs short-lived HMAC JWT assertions",proxy.includes('createHmac("sha256"') && proxy.includes("exp: now + 120") && proxy.includes('iss: "android-testers-frontend"'));
 check("Shared backend secret is minimum 32 characters",proxy.includes("secret.length < 32"));
 check("Identity assertion carries verified email, not browser role",proxy.includes("email_verified: user.emailVerified === true") && !proxy.includes("role:"));
 check("Business proxy uses server-side auth",proxyRoute.includes("getCurrentUser()") && proxyRoute.includes("createBackendAssertion(user)"));
 check("Proxy enforces same-origin mutations",proxyRoute.includes('request.headers.get("origin")') && proxyRoute.includes("Cross-origin request rejected"));
 check("Webhook and callback are the only unauthenticated proxy paths",proxyRoute.includes('new Set(["payments/callback", "paystack/webhook"])'));
-check("Render JWT issuer and audience are checked",rust.includes('validation.set_issuer(&["android-testers-vercel"])') && rust.includes('validation.set_audience(&["android-testers-api"])'));
+check("Render JWT issuer and audience are checked",rust.includes('validation.set_issuer(&["android-testers-frontend"])') && rust.includes('validation.set_audience(&["android-testers-api"])'));
 check("Admin authorization occurs before retest queue read",rust.indexOf("require_admin(&user)?",rust.indexOf("async fn admin_list_retests")) < rust.indexOf("SELECT COALESCE(jsonb_agg",rust.indexOf("async fn admin_list_retests")));
 check("Admin mutations require sole-admin identity",rust.includes("user.email.to_lowercase() != ADMIN_EMAIL"));
 check("Campaign-day check-ins use one unique rolling 24-hour day key",migration5.includes("DROP CONSTRAINT IF EXISTS campaign_tester_checkins_campaign_tester_id_checkin_date_key") && migration5.includes("campaign_tester_checkins_unique_day_idx"));
@@ -55,7 +55,7 @@ check("Render API requires evidence storage configuration before healthy startup
 check("Failed webhook events can only be queried/retried by sole administrator",rust.includes("async fn admin_list_failed_webhooks") && rust.includes("async fn admin_retry_webhook") && rust.includes("require_admin(&user)?"));
 check("No live password or API key is committed",!/npg_[A-Za-z0-9]{10,}|sk_(live|test)_[A-Za-z0-9]{10,}/.test(env+read(".env.example")));
 check("Rust backend entrypoint is present",rust.includes("async fn main()") && cargo.includes("axum ="));
-check("Only Google Auth routes remain on Vercel",existsSync(join(root,"app/api/auth/[...path]/route.ts")) && existsSync(join(root,"app/api/[...path]/route.ts")) && !existsSync(join(root,"app/api/admin/retests/route.ts")));
+check("Only Google Auth routes remain on the frontend service",existsSync(join(root,"app/api/auth/[...path]/route.ts")) && existsSync(join(root,"app/api/[...path]/route.ts")) && !existsSync(join(root,"app/api/admin/retests/route.ts")));
 
 if(errors.length){console.error(`Security/contract checks failed:\n- ${errors.join("\n- ")}`);process.exit(1)}
-console.log("Security/contract checks passed: Vercel-to-Render trust boundary, admin allowlist, campaign constraints, upload validation, and Paystack verification/webhooks.");
+console.log("Security/contract checks passed: frontend-to-Render trust boundary, admin allowlist, campaign constraints, upload validation, and Paystack verification/webhooks.");

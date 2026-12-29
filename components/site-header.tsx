@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons";
-import { HeaderAuth, HeaderAuthFallback, MobileHeaderAuth } from "@/components/header-auth";
+import { HeaderAuth, HeaderAuthFallback } from "@/components/header-auth";
 import { Suspense } from "react";
 
 const links = [
@@ -55,7 +55,7 @@ export function SiteHeader() {
                 Sign in / Start a campaign
               </Link>
             }>
-              <MobileHeaderAuth />
+              <HeaderAuth />
             </Suspense>
           </nav>
         </details>

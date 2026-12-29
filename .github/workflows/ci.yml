@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Contract and content checks
         run: npm test
       - name: TypeScript check
@@ -28,9 +28,8 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
-          NEXT_PUBLIC_SITE_URL: https://android12testers.com
+          NEXT_PUBLIC_SITE_URL: https://getandroidtesters.com
           NEON_AUTH_BASE_URL: https://example.neon.tech/neondb/auth
-          NEXT_PUBLIC_NEON_AUTH_URL: https://example.neon.tech/neondb/auth
           NEON_AUTH_COOKIE_SECRET: ci-only-secret-not-used-for-live-auth-0123456789
           BACKEND_API_URL: https://example.onrender.com
           BACKEND_PROXY_SECRET: ci-only-proxy-secret-not-used-in-production-0123456789
@@ -48,3 +47,11 @@ jobs:
         run: cargo check --manifest-path backend/Cargo.toml
       - name: Cargo tests
         run: cargo test --manifest-path backend/Cargo.toml
+
+  docker:
+    name: Backend Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t android-testers-api backend

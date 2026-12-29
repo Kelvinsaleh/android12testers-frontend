@@ -3,7 +3,7 @@ export const siteConfig = {
   shortName: "Android Testers",
   description:
     "A coordinated, human-led Google Play closed-testing service: 12 testers, 15 days of structured participation, and one transparent price.",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://getandroidtesters.com",
   priceUsd: 10,
   testerCount: 12,
   campaignDays: 15,

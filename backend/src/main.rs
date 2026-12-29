@@ -4,7 +4,7 @@ use axum::{
     http::{header, HeaderMap, Method, Request, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
-    routing::{get, patch, post, put},
+    routing::{get, patch, post},
     Json, Router,
 };
 use aws_config::BehaviorVersion;
@@ -16,7 +16,7 @@ use aws_sdk_s3::{
 };
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use hmac::{Hmac, Mac};
-use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
+use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use reqwest::Client as HttpClient;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -177,7 +177,7 @@ async fn build_state() -> Result<AppState, Box<dyn std::error::Error + Send + Sy
         frontend_url: frontend_url.trim_end_matches('/').to_string(),
         r2_bucket: env_required("R2_BUCKET_NAME")?,
         resend_api_key: env::var("RESEND_API_KEY").ok().filter(|v| !v.is_empty()),
-        resend_from: env::var("RESEND_FROM_EMAIL").unwrap_or_else(|_| "Android Testers <notifications@android12testers.com>".to_string()),
+        resend_from: env::var("RESEND_FROM_EMAIL").unwrap_or_else(|_| "Android Testers <notifications@getandroidtesters.com>".to_string()),
     };
     // Neon pooled endpoints use PgBouncer transaction pooling. Disabling SQLx
     // statement caching avoids relying on connection-local prepared statements.
@@ -248,25 +248,19 @@ async fn health(State(state): State<AppState>) -> Result<Json<Value>, ApiError> 
     Ok(Json(json!({"ok":true,"service":"android-testers-api","database":"ready","evidenceStorage":state.r2.is_some()})))
 }
 
-async fn authenticate_proxy(
-    State(state): State<AppState>,
-    mut request: Request<axum::body::Body>,
-    next: Next,
-) -> Response {
-    let token = request.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "));
-    let Some(token) = token else { return ApiError::unauthorized().into_response(); };
+/// Verifies a short-lived frontend assertion: HS256 signature, issuer,
+/// audience, required claims, and the 120-second lifetime window.
+/// Returns the validated claims or None when any check fails.
+fn verify_proxy_assertion(token: &str, secret: &str, now: i64) -> Option<ProxyClaims> {
     let mut validation = Validation::new(Algorithm::HS256);
-    validation.set_issuer(&["android-testers-vercel"]);
+    validation.set_issuer(&["android-testers-frontend"]);
     validation.set_audience(&["android-testers-api"]);
     validation.set_required_spec_claims(&["iss", "aud", "sub", "exp", "iat"]);
     validation.validate_exp = true;
     validation.validate_nbf = true;
-    let claims = match decode::<ProxyClaims>(token, &DecodingKey::from_secret(state.config.proxy_secret.as_bytes()), &validation) {
-        Ok(data) => data.claims,
-        Err(_) => return ApiError::unauthorized().into_response(),
-    };
-    let now = Utc::now().timestamp().max(0) as usize;
+    let claims = decode::<ProxyClaims>(token, &DecodingKey::from_secret(secret.as_bytes()), &validation)
+        .ok()?.claims;
+    let now = now.max(0) as usize;
     if claims.sub.trim().is_empty()
         || claims.email.trim().is_empty()
         || claims.jti.trim().is_empty()
@@ -275,8 +269,22 @@ async fn authenticate_proxy(
         || claims.iat > now.saturating_add(30)
         || now.saturating_sub(claims.iat) > 180
     {
-        return ApiError::unauthorized().into_response();
+        return None;
     }
+    Some(claims)
+}
+
+async fn authenticate_proxy(
+    State(state): State<AppState>,
+    mut request: Request<axum::body::Body>,
+    next: Next,
+) -> Response {
+    let token = request.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "));
+    let Some(token) = token else { return ApiError::unauthorized().into_response(); };
+    let Some(claims) = verify_proxy_assertion(token, &state.config.proxy_secret, Utc::now().timestamp()) else {
+        return ApiError::unauthorized().into_response();
+    };
     let user = User { id: claims.sub, email: claims.email.trim().to_lowercase(), email_verified: claims.email_verified };
     if let Err(db_error) = sqlx::query(
         "INSERT INTO app_users (auth_user_id,email,email_verified) VALUES ($1,$2,$3) ON CONFLICT (auth_user_id) DO UPDATE SET email=EXCLUDED.email,email_verified=EXCLUDED.email_verified,updated_at=now()"
@@ -1512,6 +1520,124 @@ mod tests {
             headers
         };
         assert!(!verify_paystack_signature(&extreme_headers, body, &[secret.to_string()], "sk_test_legacy"));
+    }
+
+    fn sign_test_assertion(secret: &str, claims: &Value) -> String {
+        encode(&Header::new(Algorithm::HS256), claims, &EncodingKey::from_secret(secret.as_bytes())).unwrap()
+    }
+
+    fn valid_assertion_claims(now: i64) -> Value {
+        json!({
+            "iss": "android-testers-frontend",
+            "aud": "android-testers-api",
+            "sub": "user_123",
+            "email": "customer@example.com",
+            "email_verified": true,
+            "iat": now,
+            "exp": now + 120,
+            "jti": "test-jti-1",
+        })
+    }
+
+    #[test]
+    fn proxy_assertion_accepts_valid_token() {
+        let now = Utc::now().timestamp();
+        let token = sign_test_assertion("test-secret-0123456789abcdef0123456789", &valid_assertion_claims(now));
+        let claims = verify_proxy_assertion(&token, "test-secret-0123456789abcdef0123456789", now).expect("valid assertion must verify");
+        assert_eq!(claims.sub, "user_123");
+        assert_eq!(claims.email, "customer@example.com");
+        assert!(claims.email_verified);
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_wrong_issuer() {
+        let now = Utc::now().timestamp();
+        let mut claims = valid_assertion_claims(now);
+        claims["iss"] = json!("android-testers-vercel");
+        let token = sign_test_assertion("test-secret-0123456789abcdef0123456789", &claims);
+        assert!(verify_proxy_assertion(&token, "test-secret-0123456789abcdef0123456789", now).is_none());
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_wrong_audience() {
+        let now = Utc::now().timestamp();
+        let mut claims = valid_assertion_claims(now);
+        claims["aud"] = json!("some-other-api");
+        let token = sign_test_assertion("test-secret-0123456789abcdef0123456789", &claims);
+        assert!(verify_proxy_assertion(&token, "test-secret-0123456789abcdef0123456789", now).is_none());
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_invalid_signature() {
+        let now = Utc::now().timestamp();
+        let token = sign_test_assertion("attacker-secret-0123456789abcdef0123456", &valid_assertion_claims(now));
+        assert!(verify_proxy_assertion(&token, "test-secret-0123456789abcdef0123456789", now).is_none());
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_expired_token() {
+        let now = Utc::now().timestamp();
+        let claims = json!({
+            "iss": "android-testers-frontend",
+            "aud": "android-testers-api",
+            "sub": "user_123",
+            "email": "customer@example.com",
+            "email_verified": true,
+            "iat": now - 300,
+            "exp": now - 180,
+            "jti": "test-jti-2",
+        });
+        let token = sign_test_assertion("test-secret-0123456789abcdef0123456789", &claims);
+        assert!(verify_proxy_assertion(&token, "test-secret-0123456789abcdef0123456789", now).is_none());
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_overlong_lifetime() {
+        let now = Utc::now().timestamp();
+        let claims = json!({
+            "iss": "android-testers-frontend",
+            "aud": "android-testers-api",
+            "sub": "user_123",
+            "email": "customer@example.com",
+            "email_verified": true,
+            "iat": now,
+            "exp": now + 3600,
+            "jti": "test-jti-3",
+        });
+        let token = sign_test_assertion("test-secret-0123456789abcdef0123456789", &claims);
+        assert!(verify_proxy_assertion(&token, "test-secret-0123456789abcdef0123456789", now).is_none());
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_malformed_claims() {
+        let now = Utc::now().timestamp();
+        let secret = "test-secret-0123456789abcdef0123456789";
+        for missing in ["sub", "email", "jti"] {
+            let mut claims = valid_assertion_claims(now);
+            claims.as_object_mut().unwrap().remove(missing);
+            let token = sign_test_assertion(secret, &claims);
+            assert!(verify_proxy_assertion(&token, secret, now).is_none(), "missing {missing} must be rejected");
+        }
+        let mut blank = valid_assertion_claims(now);
+        blank["sub"] = json!("   ");
+        let token = sign_test_assertion(secret, &blank);
+        assert!(verify_proxy_assertion(&token, secret, now).is_none());
+    }
+
+    #[test]
+    fn proxy_assertion_rejects_unsigned_and_garbage_tokens() {
+        let now = Utc::now().timestamp();
+        let secret = "test-secret-0123456789abcdef0123456789";
+        assert!(verify_proxy_assertion("not-a-jwt", secret, now).is_none());
+        assert!(verify_proxy_assertion("", secret, now).is_none());
+        let header = base64_url_encode(br#"{"alg":"none","typ":"JWT"}"#);
+        let payload = base64_url_encode(br#"{"iss":"android-testers-frontend","aud":"android-testers-api","sub":"u","email":"e@x.com","email_verified":true,"iat":1,"exp":9999999999,"jti":"j"}"#);
+        assert!(verify_proxy_assertion(&format!("{header}.{payload}."), secret, now).is_none());
+    }
+
+    fn base64_url_encode(bytes: &[u8]) -> String {
+        use base64::Engine;
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
     }
 
     #[test]

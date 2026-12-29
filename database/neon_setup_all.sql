@@ -7,7 +7,7 @@ BEGIN;
 
 -- BEGIN 0001_initial_schema.sql
 -- Android Testers production schema. Apply once to an empty Neon database.
--- All business mutations go through the authenticated Rust/Axum API on Render; Vercel proxies signed user requests. Never expose this DB URL to browsers.
+-- All business mutations go through the authenticated Rust/Axum API on Render; the Next.js frontend proxies signed user requests. Never expose this DB URL to browsers.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 

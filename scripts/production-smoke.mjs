@@ -5,7 +5,7 @@ const apiBase = (process.env.API_BASE_URL || "").replace(/\/+$/, "");
 const siteBase = (process.env.SITE_URL || "").replace(/\/+$/, "");
 
 if (!apiBase || !siteBase) {
-  console.error("Usage: API_BASE_URL=https://...onrender.com SITE_URL=https://android12testers.com npm run smoke:production");
+  console.error("Usage: API_BASE_URL=https://...onrender.com SITE_URL=https://getandroidtesters.com npm run smoke:production");
   process.exit(2);
 }
 
@@ -61,7 +61,7 @@ await check("Sitemap is publicly reachable", async () => {
   const response = await request(`${siteBase}/sitemap.xml`);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const xml = await response.text();
-  if (!xml.includes("<urlset") || !xml.includes("android12testers.com")) throw new Error("Unexpected sitemap content");
+  if (!xml.includes("<urlset") || !xml.includes("getandroidtesters.com")) throw new Error("Unexpected sitemap content");
   return `HTTP ${response.status}`;
 });
 

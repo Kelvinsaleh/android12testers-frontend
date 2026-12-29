@@ -1,4 +1,4 @@
-# Android Testers — Vercel frontend + Render API
+# Android Testers — Render frontend + Render API
 
 Android Testers is a customer portal and campaign operations system for genuine Google Play closed-testing services.
 
@@ -8,7 +8,7 @@ Android Testers is a customer portal and campaign operations system for genuine 
 - Each campaign uses the same pool of **12 human testers**.
 - The **15 consecutive 24-hour-day clock** starts only after all 12 testers have been individually confirmed opted in.
 - The 12-person pool supports one enrolling/running campaign at a time. Paid orders wait in `paid_queued`; they are not promised overlapping start dates.
-- The only administrator is the verified Google account `sksalee071@gmail.com`.
+- The only administrator is the verified Google account `knsalee@gmail.com`.
 - Customers choose either a complimentary retest or a refund when submitting a remedy request. The administrator can approve only the remedy selected by the customer or decline with a recorded reason.
 - Google decides whether a developer account receives production access. Android Testers does not guarantee production approval.
 
@@ -18,11 +18,11 @@ Android Testers is a customer portal and campaign operations system for genuine 
 Browser
   |
   v
-Vercel — Next.js frontend (android12testers.com)
+Render — Next.js frontend (android-testers-site, getandroidtesters.com)
   |  Neon Auth manages Google sign-in/session
   |  Short-lived HMAC assertion signed server-side
   v
-Render — Rust + Axum API
+Render — Rust + Axum API (android-testers-api)
   |---- Neon PostgreSQL (pooled connection; private backend only)
   |---- Paystack API + signed webhook
   |---- Cloudflare R2 (private evidence screenshots)
@@ -31,7 +31,9 @@ Render — Rust + Axum API
 
 **The business API is Rust/Axum on Render.** Next.js API routes are reduced to a same-origin server proxy. They validate the Neon Auth session server-side and mint a 120-second HMAC-signed assertion. The browser never receives the shared proxy secret and Render does not trust browser-supplied identity headers or roles. Google sign-in remains managed by Neon Auth through the Next.js frontend.
 
-The Neon Auth JWKS URL supplied during setup is not required by the Render service: Render does not accept Neon bearer tokens directly. It accepts only the short-lived assertion signed by the Vercel server after the Neon Auth server session has been read. The Vercel frontend uses `NEON_AUTH_BASE_URL`.
+Both services run on Render in the `ohio` region and are defined together in `render.yaml`. The frontend service (`android-testers-site`) uses the Node.js runtime with `npm install && npm run build` / `npm start`; the API service (`android-testers-api`) uses the existing Docker image.
+
+The Neon Auth JWKS URL supplied during setup is not required by the Render API service: it does not accept Neon bearer tokens directly. It accepts only the short-lived assertion (issuer `android-testers-frontend`, audience `android-testers-api`) signed by the Next.js server after the Neon Auth server session has been read. The frontend uses `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`; the browser-side auth client talks to the same-origin `/api/auth/*` routes, so no `NEXT_PUBLIC_*` auth URL is required.
 
 ## Main workflows
 
@@ -49,7 +51,7 @@ The Neon Auth JWKS URL supplied during setup is not required by the Render servi
 
 ### Owner / administrator
 
-Only the verified identity `sksalee071@gmail.com` can access the administrator API. The server checks this before querying the retest queue or processing privileged mutations.
+Only the verified identity `knsalee@gmail.com` can access the administrator API. The server checks this before querying the retest queue or processing privileged mutations.
 
 The admin workspace supports:
 
@@ -78,11 +80,11 @@ backend/                     Rust/Axum API and Dockerfile for Render
   Dockerfile
 database/migrations/          Ordered Neon PostgreSQL migrations
 components/                   Frontend components
-lib/auth/                     Neon Auth client/server setup
+lib/auth/                     Neon Auth client/server setup (@neon/auth)
 lib/backend-proxy.ts           Short-lived signed assertion + backend URL helper
 lib/session.ts                 Server-side Neon Auth session / admin identity
-render.yaml                   Render Blueprint for backend deployment
-vercel.json                    Vercel Next.js build configuration
+render.yaml                   Render Blueprint for both services
+vercel.json                    Legacy Vercel config kept only as a rollback reference
 ```
 
 ## Neon database setup
@@ -90,7 +92,7 @@ vercel.json                    Vercel Next.js build configuration
 **Security:** the database connection string pasted into chat contained a real database password. Treat it as exposed and reset/rotate that password in the Neon Console before using the database in production. Do not reuse the exposed password. No connection string or password is stored in this repository.
 
 1. Open the Neon project and rotate the password for `neondb_owner` (or create a dedicated runtime role with access to the application tables). Copy the new pooled connection string. Ensure the host is the pooled `-pooler` hostname and `sslmode=require` is present. The backend normalizes the URL for SQLx 0.8 by removing the unsupported `channel_binding` query option while preserving mandatory TLS (`sslmode=require`).
-2. Keep the new `DATABASE_URL` for Render only. Do not add it to Vercel, `NEXT_PUBLIC_*`, GitHub, README files, or the frontend environment template.
+2. Keep the new `DATABASE_URL` for the Render API service only. Do not add it to the frontend service, `NEXT_PUBLIC_*`, GitHub, README files, or the frontend environment template.
 3. Apply the SQL migrations to the `neondb` database, in this exact order:
 
    - `database/migrations/0001_initial_schema.sql`
@@ -142,10 +144,10 @@ https://ep-sparkling-tree-bdsqsqc8.neonauth.c-8.us-east-2.aws.neon.tech/neondb/a
 1. In Neon, confirm Neon Auth is enabled for the correct project/branch and Google is enabled as a social provider.
 2. Configure the Google OAuth client credentials in Neon Auth. Add the production origin and local development origin where Neon instructs you to do so.
 3. Copy the exact callback/redirect URI shown by Neon Auth into the Google OAuth client. Do not guess the callback URI.
-4. Set both `NEON_AUTH_BASE_URL` and `NEXT_PUBLIC_NEON_AUTH_URL` to the supplied Neon Auth base URL, and set a new random `NEON_AUTH_COOKIE_SECRET` on Vercel. The first is used by the Next.js server adapter; the public variable lets the browser-side Neon Auth client discover the same Auth endpoint.
+4. Set `NEON_AUTH_BASE_URL` and a stable random `NEON_AUTH_COOKIE_SECRET` (at least 32 characters) on the Render frontend service. The cookie secret must remain stable between deployments — generate it once and store it as a Render secret; do not regenerate it per build. Both variables are evaluated during `next build`, so they must be present in the Render environment before the first build.
 5. Test Google sign-in, sign-out, session persistence and verified-email status before opening the site.
 
-The supplied Neon Auth JWKS URL is retained as a reference but is not used by this Vercel-session-to-Render assertion design. The backend does not need the JWKS URL in this architecture. Neon Auth is consumed by the Next.js server; Render receives only a short-lived assertion signed with the shared `BACKEND_PROXY_SECRET`. The session adapter normalizes both documented SDK result shapes (`data.user` and top-level `user`) while still requiring server-returned identity data and a verified email for privileged actions.
+The supplied Neon Auth JWKS URL is retained as a reference but is not used by this frontend-session-to-Render assertion design. The backend does not need the JWKS URL in this architecture. Neon Auth is consumed by the Next.js server; Render receives only a short-lived assertion signed with the shared `BACKEND_PROXY_SECRET`. The session adapter normalizes both documented SDK result shapes (`data.user` and top-level `user`) while still requiring server-returned identity data and a verified email for privileged actions.
 
 ## Render backend deployment
 
@@ -156,41 +158,44 @@ The supplied Neon Auth JWKS URL is retained as a reference but is not used by th
    | Variable | Value |
    |---|---|
    | `DATABASE_URL` | New rotated Neon pooled connection string |
-   | `BACKEND_PROXY_SECRET` | Shared random secret; exactly the same value as Vercel |
+   | `BACKEND_PROXY_SECRET` | Shared random secret; exactly the same value as the frontend service |
    | `PAYSTACK_SECRET_KEY` | Paystack test secret initially; live secret only after testing |
    | `PAYSTACK_WEBHOOK_SECRET` | Required active Paystack webhook signing secret (`whsec_...`) from Developers > API configuration |
    | `PAYSTACK_WEBHOOK_SECRETS` | Optional comma-separated active + previous `whsec_...` keys during a signing-secret rotation. Add it manually only during the overlap window. |
-   | `FRONTEND_URL` | `https://android12testers.com` |
+   | `FRONTEND_URL` | `https://getandroidtesters.com` |
    | `R2_ACCOUNT_ID` | Cloudflare account ID |
    | `R2_ACCESS_KEY_ID` | Bucket-scoped R2 access key |
    | `R2_SECRET_ACCESS_KEY` | Bucket-scoped R2 secret |
    | `R2_BUCKET_NAME` | `android-testers-evidence` |
    | `RESEND_API_KEY` | Optional Resend API key; add manually in Render only if email notifications are enabled. |
-   | `RESEND_FROM_EMAIL` | Optional verified sender; default is `Android Testers <notifications@android12testers.com>`. |
+   | `RESEND_FROM_EMAIL` | Optional verified sender; default is `Android Testers <notifications@getandroidtesters.com>`. |
 
-4. Generate the shared proxy secret locally, for example `openssl rand -base64 48`. Paste the same value into Render and Vercel; do not commit it.
+4. Generate the shared proxy secret locally, for example `openssl rand -base64 48`. Paste the same value into both Render services (or a shared Render Environment Group); do not commit it.
 5. Deploy after the GitHub Actions checks pass. Confirm the Render service is healthy at `https://YOUR-RENDER-SERVICE.onrender.com/healthz`. It should return `ok: true`, `database: ready`, and `evidenceStorage: true` once R2 is configured. The `checksPass` trigger depends on GitHub Actions being enabled for the linked branch; do not disable the workflow if you want gated deployments.
 6. Create a private Cloudflare R2 bucket named `android-testers-evidence`. In Cloudflare Dashboard, open R2 Object Storage, create the bucket, then create an S3 API token with read/write access scoped to this bucket only. Copy the account ID, access key ID, and secret access key into Render. Keep public bucket access disabled; the API stores evidence privately and issues short-lived signed viewing URLs to the administrator. Evidence upload and admin previews will remain unavailable until R2 is configured.
 
 Render reads `PORT` from its environment. The container binds to `0.0.0.0` and defaults to port `10000` for local operation.
 
-## Vercel frontend deployment
+## Render frontend deployment
 
-1. Import the same GitHub repository into Vercel. Set the project root to the repository root and framework preset to Next.js.
-2. Add these environment variables to Vercel (Production and Preview as appropriate):
+The Next.js frontend is the `android-testers-site` web service in `render.yaml` (Node.js runtime, `ohio` region, same region as the API).
+
+1. In Render, create a Blueprint deployment from the repository using `render.yaml`, or create the `android-testers-site` Web Service manually: runtime Node, repository root = repository root, build command `npm ci && npm run build`, start command `npm start`. Node.js is pinned via `NODE_VERSION` (`22.14.0`) and the `engines` field (`>=22.0.0 <25.0.0`).
+2. Add these environment variables to the frontend service (Production). `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `BACKEND_API_URL`, `BACKEND_PROXY_SECRET` and `NEXT_PUBLIC_GA_MEASUREMENT_ID` are marked `sync: false` in the Blueprint so they are set once as Render secrets; `NEXT_PUBLIC_SITE_URL` is `https://getandroidtesters.com`.
 
    | Variable | Value |
    |---|---|
-   | `NEXT_PUBLIC_SITE_URL` | `https://android12testers.com` |
-   | `NEON_AUTH_BASE_URL` | The Neon Auth base URL shown above (server-side) |
-   | `NEXT_PUBLIC_NEON_AUTH_URL` | The same Neon Auth base URL (browser-side Neon Auth client) |
-   | `NEON_AUTH_COOKIE_SECRET` | New random secret, at least 32 characters |
-   | `BACKEND_API_URL` | The Render service origin, e.g. `https://android-testers-api.onrender.com` |
-   | `BACKEND_PROXY_SECRET` | The exact same shared secret configured on Render |
+   | `NEXT_PUBLIC_SITE_URL` | `https://getandroidtesters.com` |
+   | `NEON_AUTH_BASE_URL` | The Neon Auth base URL shown above (server-side; required at build time) |
+   | `NEON_AUTH_COOKIE_SECRET` | Stable random secret, at least 32 characters; set once, never rotate per deploy |
+   | `BACKEND_API_URL` | The Render API origin, e.g. `https://android-testers-api.onrender.com` |
+   | `BACKEND_PROXY_SECRET` | The exact same shared secret configured on the API service |
+   | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics measurement ID (optional) |
 
-3. Do not add `DATABASE_URL`, `PAYSTACK_SECRET_KEY`, or R2 credentials to Vercel.
+   For shared secrets, prefer a Render Environment Group attached to both services so `BACKEND_PROXY_SECRET` cannot drift.
+3. Do not add `DATABASE_URL`, `PAYSTACK_SECRET_KEY`, or R2 credentials to the frontend service. `NEON_AUTH_COOKIE_SECRET` and `BACKEND_PROXY_SECRET` must never be exposed through `NEXT_PUBLIC_*` variables.
 4. Deploy. Test a signed-in customer request to `/api/apps` (it should return an empty `campaigns` list before the first submission) and an unsigned request (it should return HTTP 401).
-5. Add `android12testers.com` to Vercel and configure the DNS records Vercel provides. Enable HTTPS and redirect `www` to the canonical non-`www` domain.
+5. After the Render-generated URL passes all checks, add `getandroidtesters.com` as a custom domain on `android-testers-site`, configure the DNS records Render provides, enable HTTPS, and redirect `www` to the canonical non-`www` domain. Keep the Vercel deployment available as a rollback option until cutover is verified.
 
 ## Paystack setup and checkout
 
@@ -210,7 +215,7 @@ That link is retained as a reference/manual fallback. The website's primary chec
    https://YOUR-RENDER-SERVICE.onrender.com/api/paystack/webhook
    ```
 
-4. The transaction initialization callback is generated as `https://android12testers.com/api/payments/callback` and proxied to Render. The callback independently verifies the transaction before returning a result page.
+4. The transaction initialization callback is generated as `https://getandroidtesters.com/api/payments/callback` and proxied to Render. The callback independently verifies the transaction before returning a result page.
 5. The backend checks transaction status, exact `1000` minor units, `USD`, provider reference, customer email and campaign metadata. A browser redirect is never treated as proof of payment.
 6. Test successful, failed, abandoned, duplicate-webhook and refund scenarios with Paystack test keys before changing to a live key.
 7. Activate live international/USD collection with Paystack and complete a real controlled low-value test before opening production checkout.
@@ -219,21 +224,21 @@ That link is retained as a reference/manual fallback. The website's primary chec
 
 ## Optional email notifications
 
-Resend is optional. Without it, users can still see all state changes in the dashboard and the support channel remains WhatsApp (`+254 742 608 319`). To enable notices, verify `android12testers.com` with Resend, publish the SPF/DKIM/DMARC DNS records Resend provides, then add `RESEND_API_KEY` and `RESEND_FROM_EMAIL` to Render.
+Resend is optional. Without it, users can still see all state changes in the dashboard and the support channel remains WhatsApp (`+254 742 608 319`). To enable notices, verify `getandroidtesters.com` with Resend, publish the SPF/DKIM/DMARC DNS records Resend provides, then add `RESEND_API_KEY` and `RESEND_FROM_EMAIL` to the Render API service.
 
 ## Post-deployment smoke checks
 
 After both services are deployed and the Render health endpoint is green, run the unauthenticated production checks from the repository root:
 
 ```bash
-API_BASE_URL=https://YOUR-RENDER-SERVICE.onrender.com SITE_URL=https://android12testers.com npm run smoke:production
+API_BASE_URL=https://YOUR-RENDER-API.onrender.com SITE_URL=https://getandroidtesters.com npm run smoke:production
 ```
 
 PowerShell:
 
 ```powershell
-$env:API_BASE_URL = "https://YOUR-RENDER-SERVICE.onrender.com"
-$env:SITE_URL = "https://android12testers.com"
+$env:API_BASE_URL = "https://YOUR-RENDER-API.onrender.com"
+$env:SITE_URL = "https://getandroidtesters.com"
 npm run smoke:production
 ```
 
@@ -252,7 +257,7 @@ npm install
 npm run dev
 ```
 
-This source handoff does not contain a generated `package-lock.json` because the package registry was unreachable in the build environment. The first successful `npm install` will generate it; commit that file to GitHub. After that, use `npm ci` locally and in CI for reproducible installs. Until a lockfile is committed, CI and Vercel use `npm install`.
+`package-lock.json` is committed, so CI and Render use `npm ci` for reproducible installs.
 
 Backend:
 
@@ -281,7 +286,7 @@ The Rust service should also be built/tested with `cargo check` and `cargo test`
 
 - Real secrets are absent from this repository. Never commit `.env`, `.env.local`, Paystack keys, Neon connection strings, R2 credentials, or the shared proxy secret.
 - Rotate the exposed Neon database password before production. Use a dedicated database runtime role if practical.
-- Never expose the Neon connection string to the browser or Vercel; only the Render API needs it.
+- Never expose the Neon connection string to the browser or the frontend service; only the Render API needs it.
 - Only the verified owner account can call admin routes. The admin guard runs before the retest queue query.
 - Customer API queries are restricted to the authenticated customer's own campaigns.
 - Evidence screenshots are private R2 objects; admin links are signed and expire after 15 minutes.
@@ -296,8 +301,8 @@ The public pages use server-rendered content, unique titles/descriptions, canoni
 
 After domain deployment:
 
-1. Verify `android12testers.com` in Google Search Console and Bing Webmaster Tools.
-2. Submit `https://android12testers.com/sitemap.xml`.
+1. Verify `getandroidtesters.com` in Google Search Console and Bing Webmaster Tools.
+2. Submit `https://getandroidtesters.com/sitemap.xml`.
 3. Inspect representative URLs and repair canonical/indexing errors.
 4. Keep guides accurate against current Google Play documentation and write useful, original articles that answer real developer questions.
 5. Monitor impressions, clicks and queries, then improve pages based on actual search data.
@@ -307,7 +312,24 @@ SEO cannot guarantee indexing, rankings or traffic levels.
 
 ## Verification status of this handoff
 
-This handoff includes the new Rust/Axum Render service, Docker deployment file, Render Blueprint, Vercel-to-Render server proxy, and environment templates. Static route and security contract checks are included. **This source has not yet been proven by a successful Rust compile, Next.js typecheck/production build, live Neon migration, OAuth session, Paystack test transaction, Cloudflare R2 upload, or deployed Render/Vercel runtime.** Those require dependency installation and your external service configuration. Do not accept live customer payments until all these checks pass.
+This handoff includes the Rust/Axum Render API service, the Next.js Render web service, Docker deployment file, Render Blueprint for both services, the frontend-to-Render server proxy, the `@neon/auth` SDK migration, and environment templates. Static route and security contract checks are included. **This source has not yet been proven by a successful Rust compile, Next.js typecheck/production build, live Neon migration, OAuth session, Paystack test transaction, Cloudflare R2 upload, or deployed Render runtime.** Those require dependency installation and your external service configuration. Do not accept live customer payments until all these checks pass.
+
+## Google OAuth production configuration
+
+Production domain: `https://getandroidtesters.com`.
+
+1. In the Neon Console, open the project's Auth settings and confirm Google is enabled as a social provider.
+2. Add `https://getandroidtesters.com` (and `http://localhost:3000` for local development) to the trusted/origin domains Neon Auth requires.
+3. In the Google Cloud Console OAuth client, set the authorized redirect URI to the exact Neon callback URL:
+
+   ```text
+   {NEON_AUTH_BASE_URL}/callback/google
+   ```
+
+   For this project that is `https://ep-sparkling-tree-bdsqsqc8.neonauth.c-8.us-east-2.aws.neon.tech/neondb/auth/callback/google`. Do **not** use the website homepage as the redirect URI.
+4. After Google sign-in, the client requests `callbackURL: ${origin}/dashboard`, so successful sign-in lands on `https://getandroidtesters.com/dashboard`.
+5. If Neon is still using its shared development Google credentials, create your own Google OAuth client (Web application type), paste the client ID/secret into Neon Auth's Google provider settings, and update the authorized redirect URI to the Neon callback above.
+6. Keep `NEON_AUTH_COOKIE_SECRET` stable across deployments; rotating it invalidates cached session data and signs users out.
 
 
 ## Verification record (7 November 2026)

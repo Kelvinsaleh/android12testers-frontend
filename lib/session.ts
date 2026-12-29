@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getAuth } from "@/lib/auth/server";
 import { isSoleAdministrator } from "@/lib/access";
 
@@ -14,11 +15,19 @@ export type PortalUser = {
 function isVerified(value: unknown): boolean {
   return value === true;
 }
-
-export async function getCurrentUser(): Promise<PortalUser | null> {
+export const getCurrentUser = cache(async (): Promise<PortalUser | null> => {
   // Neon Auth's Next.js adapter returns `{ data: session, error }`.
   // The user object is nested under `data.user`.
-  const result = await getAuth().getSession();
+  let result: unknown;
+  try {
+    result = await getAuth().getSession();
+  } catch (error) {
+    // Missing NEON_AUTH_* configuration must not break static prerendering
+    // (the header renders the signed-out state). Runtime session failures
+    // still propagate so real outages are not silently masked.
+    if (error instanceof Error && error.message.includes("NEON_AUTH")) return null;
+    throw error;
+  }
   // Neon Auth's server adapter has exposed both `{ data: { user } }` and
   // `{ user, session }` result shapes across SDK releases. Accept either
   // shape, but take the identity only from the server-validated Auth session.
@@ -44,7 +53,7 @@ export async function getCurrentUser(): Promise<PortalUser | null> {
     image,
     isAdmin: isSoleAdministrator(email, emailVerified),
   };
-}
+});
 
 export async function requireUser(): Promise<PortalUser> {
   const user = await getCurrentUser();

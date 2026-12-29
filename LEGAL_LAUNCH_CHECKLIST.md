@@ -8,7 +8,7 @@ The `/privacy`, `/terms`, and `/refund-policy` routes are service-specific worki
 - [ ] Add the correct physical or registered business address.
 - [ ] Confirm the legal form, registration details (if any), and tax disclosures that must appear on the website and payment receipt.
 - [ ] Confirm with the Office of the Data Protection Commissioner (ODPC) whether the operator must register as a data controller and/or processor or qualifies for an exemption. Do not assume exemption based only on being a small start-up.
-- [ ] Review the controller/processor roles and put appropriate processing terms in place with Google/Neon Auth, Neon, Vercel, Render, Paystack, Cloudflare R2, WhatsApp/Meta and Resend if enabled.
+- [ ] Review the controller/processor roles and put appropriate processing terms in place with Google/Neon Auth, Neon, Render, Paystack, Cloudflare R2, WhatsApp/Meta and Resend if enabled.
 - [ ] Confirm the actual data-centre/processing regions selected in each provider account. Document the legal basis and safeguards for personal data transferred outside Kenya before production processing begins.
 - [ ] Confirm that the retention schedule in the privacy notice is operationally achievable and consistent with tax, accounting, dispute and data-protection requirements.
 - [ ] Review the $10 USD price display, possible bank FX fees, tax treatment, cancellation wording, refund procedure and service-start queue disclosures.
@@ -26,7 +26,7 @@ The `/privacy`, `/terms`, and `/refund-policy` routes are service-specific worki
 - If Android Testers fails to deliver the agreed testing service, the customer may choose one repeat campaign or a full campaign-fee refund.
 - A Google production-access rejection for reasons unrelated to our testing delivery does not automatically trigger a refund.
 - Customer support and privacy requests are routed through WhatsApp at +254742608319.
-- The administrator account is `sksalee071@gmail.com`.
+- The administrator account is `knsalee@gmail.com`.
 
 These assumptions should be changed only through a deliberate business-policy decision followed by matching code, database and legal-document updates.
 

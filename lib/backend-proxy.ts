@@ -9,19 +9,20 @@ function base64Url(value: string | Buffer): string {
 }
 
 /**
- * Creates a very short-lived assertion signed only by the Vercel server.
+ * Creates a very short-lived assertion signed only by the Next.js server.
  * The browser never receives BACKEND_PROXY_SECRET. Render accepts only these
  * assertions, not user-supplied identity headers or browser-provided roles.
+ * The issuer must stay in sync with the Rust validator in backend/src/main.rs.
  */
 export function createBackendAssertion(user: BackendIdentity): string {
   const secret = process.env.BACKEND_PROXY_SECRET;
   if (!secret || secret.length < 32) {
-    throw new Error("BACKEND_PROXY_SECRET must be configured with at least 32 characters on Vercel.");
+    throw new Error("BACKEND_PROXY_SECRET must be configured with at least 32 characters on the frontend service.");
   }
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = base64Url(JSON.stringify({
-    iss: "android-testers-vercel",
+    iss: "android-testers-frontend",
     aud: "android-testers-api",
     sub: user.id,
     email: user.email.trim().toLowerCase(),
@@ -37,7 +38,7 @@ export function createBackendAssertion(user: BackendIdentity): string {
 
 export function getBackendUrl(path: string): URL {
   const base = process.env.BACKEND_API_URL;
-  if (!base) throw new Error("BACKEND_API_URL is not configured on Vercel.");
+  if (!base) throw new Error("BACKEND_API_URL is not configured on the frontend service.");
   const url = new URL(path.replace(/^\/+/, ""), `${base.replace(/\/+$/, "")}/`);
   if (url.protocol !== "https:" && url.hostname !== "localhost") {
     throw new Error("BACKEND_API_URL must use HTTPS in production.");
