@@ -59,10 +59,6 @@ function DesktopAuth({ user }: { user: PortalUser | null }) {
             <span>{user.email}</span>
           </div>
 
-          <Link href="/submit">
-            Submit an app
-          </Link>
-
           {user.isAdmin && (
             <Link href="/admin" className="admin-menu-link">
               Administration
