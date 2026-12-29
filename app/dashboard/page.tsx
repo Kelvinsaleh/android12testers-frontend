@@ -55,6 +55,19 @@ const date = (value: string | Date | null | undefined) => {
   return parsed.toLocaleString();
 };
 
+function backendEnvDiagnostic(): string {
+  const secret = process.env.BACKEND_PROXY_SECRET;
+  const apiUrl = process.env.BACKEND_API_URL;
+  const commit = process.env.VERCEL_GIT_COMMIT_SHA;
+  return [
+    `secret=${secret ? `set(len=${secret.length})` : "MISSING"}`,
+    `apiUrl=${apiUrl ? "set" : "MISSING"}`,
+    `nodeEnv=${process.env.NODE_ENV ?? "?"}`,
+    `vercelEnv=${process.env.VERCEL_ENV ?? "?"}`,
+    `commit=${commit ? commit.slice(0, 7) : "?"}`,
+  ].join(" ");
+}
+
 export default async function DashboardPage() {
   let user: Awaited<ReturnType<typeof getCurrentUser>>;
   try {
@@ -97,7 +110,7 @@ export default async function DashboardPage() {
           <div className="portal-card">
             <p className="form-error">Campaign information is temporarily unavailable.</p>
             <p>Refresh this page in a moment. Your campaign data has not been changed.</p>
-            <p className="field-hint">Debug: {error instanceof Error ? error.message : String(error)}</p>
+            <p className="field-hint">Debug: {error instanceof Error ? error.message : String(error)} | {backendEnvDiagnostic()}</p>
           </div>
         </div>
       </section>
